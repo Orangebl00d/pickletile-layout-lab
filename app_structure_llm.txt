@@ -1,5 +1,5 @@
 GitHub https://github.com/Orangebl00d/pickletile-layout-lab
-The source repository is private. GitHub Pages is disabled on this repository.
+Public GitHub Pages site https://orangebl00d.github.io/pickletile-layout-lab/ from the root of the gh-pages branch.
 Supabase, Railway services and custom domains are unused.
 No runtime environment variables. Local test environment names are TEST_SHELL, NODE_PATH and TEST_URL.
 index.html contains the static nine-court prototype. No build or server API is required.

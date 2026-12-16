@@ -1,6 +1,8 @@
 # PICKLETILE Layout Lab
 
-[Download the prototype](https://github.com/Orangebl00d/pickletile-layout-lab/raw/refs/heads/gh-pages/index.html) while signed in to GitHub and open the saved HTML file in a browser. No installation or server is needed.
+**[Open Layout Lab in your browser](https://orangebl00d.github.io/pickletile-layout-lab/)**
+
+No sign-in or installation is needed. To work offline, [download the prototype](https://github.com/Orangebl00d/pickletile-layout-lab/raw/refs/heads/gh-pages/index.html) and open the saved HTML file in a browser.
 
 1. Choose **Add plan image** to load a PNG or JPEG from your device.
 2. Drag a court to move its whole bank. Use **Angle** to rotate that bank. **Size** changes the scale of both banks against the image. Each court module keeps its dimensions.
