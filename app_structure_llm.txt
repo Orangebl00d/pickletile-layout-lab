@@ -7,3 +7,4 @@ app.js handles the plan editor, controls, local project format and PNG markup. g
 plan-loader.js reads PDF and image data in the browser. vendor contains PDF.js and its local decoders with license notices. practice.svg is a fictional plan.
 Project data is held in memory until exported as a JSON download. Never commit project files, plans or exports.
 build-offline.cjs can create an offline single-file HTML copy outside the repository.
+composer.js coordinates review, alignment and batch edits. brief.js parses common English phrases locally. proposal.js proposes scope features. dictation.js uses optional browser speech recognition with explicit confirmation for nonlocal processing. No language model or transcription credentials are stored in the app.

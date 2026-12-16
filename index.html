@@ -9,25 +9,53 @@
 <script defer src="geometry.js"></script>
 <script defer src="scope.js"></script>
 <script defer src="plan-loader.js"></script>
+<script defer src="brief.js"></script>
+<script defer src="proposal.js"></script>
+<script defer src="dictation.js"></script>
 <script defer src="app.js"></script>
+<script defer src="composer.js"></script>
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 34 34" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="30" height="24" rx="2"/><path d="M12 5v24M22 5v24M2 17h10m10 0h10M17 1v32"/></svg>PICKLETILE <span>Layout Lab</span></div>
   <div class="actions"><button id="help" class="ghost" data-icon="help">How to use</button><button id="open" class="ghost" data-icon="folder">Open project</button>
-  <button id="new" class="ghost" data-icon="plus" hidden>New plan</button><button id="save" data-icon="save" hidden>Save project</button></div>
+  <button id="new" class="ghost" data-icon="plus" hidden>New plan</button><button id="describe" hidden>Describe changes</button><button id="save" data-icon="save" hidden>Save project</button></div>
 </header>
 <input id="planFile" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" hidden>
 <input id="savedFile" type="file" accept=".json" hidden>
 <main id="home">
   <div class="eyebrow">Sales workspace</div>
-  <h1>Start with a site plan</h1>
-  <p class="lead">Mark up courts, fences, doors, lights and canopies. Start on a clean copy of your drawing.</p>
+  <h1>What are we building?</h1>
+  <p class="lead">Describe the courts and the scope. Review the draft as you type or dictate.</p>
+  <div id="briefHome">
+    <section id="composer">
+      <div class="briefLeft">
+        <div class="group composeHead"><label for="briefText" id="briefLabel">Project description</label><button id="dictate" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg>Dictate</button></div>
+        <div id="speechInfo" aria-live="polite"></div>
+        <textarea id="briefText" rows="5" maxlength="3000" spellcheck="true" placeholder="Eight pickleball courts in two rows of four. 10 ft PickleGlass perimeter, 4 ft chain link dividers and six lights."></textarea>
+        <div id="starters"></div>
+        <div id="targetBox" hidden></div>
+        <div id="assume" aria-live="polite"></div>
+        <div class="briefActions">
+          <button id="attach" data-icon="folder">Attach plan</button>
+          <button id="commitBrief" class="primary">Use layout</button>
+        </div>
+        <small id="briefPrivacy">No plan required. You can also paste scope text or use your keyboard mic.</small>
+      </div>
+      <div class="briefRight">
+        <div class="sampletitle"><span id="previewTitle" class="eyebrow">Example layout</span><span id="quickCount"></span></div>
+        <div id="briefCanvas"><svg id="quickBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proposed layout preview"></svg></div>
+        <div id="align" hidden></div>
+        <div id="understood"></div>
+      </div>
+    </section>
+  </div>
+  <div class="also">Other ways to start</div>
   <div class="choices">
     <section class="upload">
       <button id="pick">
         <span class="disc" id="uploadIcon"></span>
-        <strong>Drop your plan here</strong>
+        <strong>Start from a plan</strong>
         <span>PDF, PNG or JPG</span>
         <span class="primary" data-icon="folder">Choose a plan</span>
       </button>
@@ -39,11 +67,11 @@
     </section>
   </div>
   <section class="how">
-    <h2>From drawing to scope</h2>
+    <h2>Working with a drawing</h2>
     <ol>
       <li><b>Pick a sheet</b>Open the page that shows the courts and a printed dimension.</li>
-      <li><b>Set the scale</b>Click both ends of that dimension and enter the distance.</li>
-      <li><b>Mark the design</b>Trace custom runs, add doors where they go and place equipment.</li>
+      <li><b>Describe the scope</b>Say how many courts, how they are grouped and what to add.</li>
+      <li><b>Check the fit</b>Align the layout to the plan. Adjust any exceptions in the editor.</li>
       <li><b>Review and save</b>Download a marked plan, a quantity list and an editable project.</li>
     </ol>
   </section>
@@ -73,5 +101,6 @@
 </main>
 <div role="status" id="toast" hidden></div>
 <dialog id="dialog"><div class="dialog-top"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div><div id="body"></div></dialog>
+<dialog id="briefDialog"><div class="dialog-top"><h2 id="briefHeading">Describe changes</h2><button id="cancelBrief" aria-label="Close description">×</button></div><div id="briefMount"></div></dialog>
 <noscript>Enable JavaScript to use Layout Lab.</noscript>
 </body></html>

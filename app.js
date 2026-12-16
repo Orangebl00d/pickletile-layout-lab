@@ -39,6 +39,11 @@ function modal(title,body){$('dialogTitle').textContent=title;$('body').innerHTM
 function close(){ $('dialog').close() }
 data('close',close);
 data('help',()=>modal('How to use Layout Lab',`
+<h3>Start with a description</h3>
+<p>Type a scope, paste a few lines or choose Dictate. Try “Four pickleball courts, 30 by 60 feet. 10 ft PickleGlass perimeter, 4 ft chain link dividers, six light poles.” Check the preview and choose Use layout.</p>
+<p>Use Describe changes to update existing court groups. Try “Make the perimeter 8 ft chain link.” Review the result before applying. Undo reverses the change.</p>
+<p>The local phrase reader recognizes common court and equipment terms. Check the preview for anything it missed. You can also use your device’s keyboard dictation.</p>
+<h3>Working directly on a drawing</h3>
 <ol>
 <li><b>Open the drawing.</b> Choose a PDF sheet, JPG or PNG. Start with the drawing alone. The app does not detect courts automatically.</li>
 <li><b>Set scale.</b> Zoom in and click both ends of a printed dimension, then enter its length. Use Measure to check another horizontal and vertical dimension. Use Sketch only if the drawing is unscaled.</li>
@@ -59,15 +64,17 @@ function start(project){
     canopy:{height:18,support:supports[0],parent:''}
   };
   $('home').hidden=$('open').hidden=true;
-  $('desk').hidden=$('new').hidden=$('save').hidden=false;
+  $('desk').hidden=$('new').hidden=$('save').hidden=$('describe').hidden=false;
   $('sheetName').textContent=p.name;$('sheetName').title=p.name;
   $('underlay').setAttribute('href',p.practice?practiceImage:p.sheet.url);
   $('underlay').setAttribute('width',p.sheet.width);$('underlay').setAttribute('height',p.sheet.height);
   resetView();switchTo(p.mode==='pending'?'scale':'select');window.scrollTo(0,0);
+  window.BriefUI?.entered(project)
 }
 function leave(){
   const quit=()=>{p=null;dirty=false;historyList=[];draft=[];selected='';move=null;$('toast').hidden=true;
-    $('desk').hidden=$('new').hidden=$('save').hidden=true;$('home').hidden=$('open').hidden=false;
+    $('desk').hidden=$('new').hidden=$('save').hidden=$('describe').hidden=true;$('home').hidden=$('open').hidden=false;
+    window.BriefUI?.reset();
     $('underlay').removeAttribute('href');$('panel').replaceChildren();$('marks').replaceChildren();close()};
   if(!dirty&&(!draft.length||p.mode==='pending'))return quit();
   modal('Start a new plan?',`<p>Save a copy to keep this plan and its changes. Unfinished drawing points are not saved.</p><div class="group"><button id="store">Save project</button><button id="discard" class="danger">Discard and start over</button></div>`);
@@ -142,6 +149,7 @@ function assign(type,props){const item={...props,id:({court:'C',canopy:'S',light
 function redrawTools(){
  const scale=tool==='scale';
  $('review').disabled=scale||!p.items.length;
+ $('describe').textContent=kind('court').length?'Describe changes':'Describe layout';
  $('save').disabled=scale;
  $('steps').innerHTML=['Plan','Scale','Design','Review'].map((s,i)=>`<span class="${i===(scale?1:2)?'current':''}"><i>${i<(scale?1:2)?'✓':i+1}</i>${s}</span>`).join('');
  $('tools').hidden=scale;
@@ -149,7 +157,7 @@ function redrawTools(){
  $('tools').querySelectorAll('[data-tool]').forEach(el=>el.onclick=()=>switchTo(el.dataset.tool));
  data('undo',undo);$('undo').disabled=!historyList.length&&!draft.length
 }
-function render(){redrawTools();showPanel();draw()}
+function render(){redrawTools();showPanel();draw();window.BriefUI?.panel()}
 function practicePrompt(){
  if(!p.practice)return '';
  const guide=(title,body,action,label)=>`<div class="task"><b>${title}</b>${body}<button class="wide" style="margin-top:10px" data-practice="${action}">${label} →</button></div>`;
@@ -328,8 +336,13 @@ function overview(){
    '<div class="note">'+(p.scale?'Use Measure to check a second dimension before relying on the scale.':'Sketch only. Enter known court sizes. The image will not generate measured totals.')+'</div>'+button('measure','Check plan scale');
   panel.querySelectorAll('[data-start]').forEach(e=>e.onclick=()=>switchTo(e.dataset.start));data('measure',()=>switchTo('check'));return
  }
- panel.innerHTML=head('Design','Your scope','Select a mark on the drawing or pick an item below. Use the toolbar to add more.')+practicePrompt()+
- (p.items.length?p.items.map(i=>`<button data-id="${i.id}">${icon(i.type)}${esc(itemTitle(i))}</button>`).join(''):'<div class="task"><b>Start anywhere</b>Try Fence to trace a run or Courts to outline a group.</div>')+button('measure','Check plan scale');
+ const itemRow=i=>`<button data-id="${i.id}">${icon(i.type)}${esc(itemTitle(i))}</button>`;
+ const list=p.items.length<9?p.items.map(itemRow).join(''):['court','fence','door','light','canopy'].map(k=>{
+  const items=kind(k);if(!items.length)return '';
+  const name={court:'Court groups',fence:'Fence spans',light:'Light poles',door:'Doors',canopy:'Canopies'}[k];
+  return `<details ${k==='court'&&items.length<=3?'open':''}><summary>${name} · ${items.length}</summary>${items.map(itemRow).join('')}</details>`
+ }).join('');
+ panel.innerHTML=head('Design','Your scope','Select an item to edit, or use Describe changes to update a whole group.')+practicePrompt()+list+(p.concept?'':button('measure','Check plan scale'));
  panel.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>switchTo('select',e.dataset.id));data('measure',()=>switchTo('check'))
 }
 
@@ -536,8 +549,9 @@ function mark(i,r,exporting=false){
      const w=c.w,h=c.h,mid=point(c.x+w/2,c.y+h/2);
      s+=`<g transform="translate(${mid.x} ${mid.y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="#0c9d86" fill-opacity=".12" stroke="${color}" stroke-width="${1.7*r}" stroke-dasharray="${5*r} ${2*r}"/>`;
      let W=i.widths?.[c.col]??(p.scale?num(w*p.scale,1):0),H=i.depths?.[c.row]??(p.scale?num(h*p.scale,1):0);
+     if(p.concept)s+=window.BriefUI?.lines(i.sport,w,h,W,H,r)||'';
      const label=W&&H?W+' × '+H:i.id+'.'+(1+c.row*i.cols+c.col);
-     if(w/r>30&&h/r>24)s+=bubble(point(0,0),label,Math.min(r,w/(label.length*7+18)),color);
+     if(w/r>30&&h/r>24)s+=bubble(point(0,p.concept?h*.30:0),label,Math.min(r,w/(label.length*7+18)),color);
      s+='</g>'
    }
    s=`<g transform="translate(${i.x} ${i.y}) rotate(${i.angle})">${s}</g>`
@@ -546,7 +560,7 @@ function mark(i,r,exporting=false){
    s=poly([a,b],chosen?'#fabe51':'#fff',(chosen?9:6)*r)+poly([a,b],ink,3.7*r,'none',i.role==='Divider'?`stroke-dasharray="${7*r} ${3*r}"`:'');
    s+=dot(a,2.6*r,ink)+dot(b,2.6*r,ink);
    if(!exporting)s+=poly([a,b],'transparent',15*r);
-   if(chosen||tool==='door'&&!exporting||exporting||defaults.canopy.support===supports[1]&&tool==='canopy'||byID(selected)?.type==='canopy'){
+   if(chosen||tool==='door'&&!exporting||exporting||defaults?.canopy.support===supports[1]&&tool==='canopy'||byID(selected)?.type==='canopy'){
      const m=mix(a,b,.5),q=point(m.x,m.y-14*r);
      s+=bubble(q,exporting?i.id+' · '+i.height+' ft':i.id,Math.min(r,dist(a,b)/(exporting?90:38)),ink)
    }
@@ -563,8 +577,9 @@ function mark(i,r,exporting=false){
    s+=bubble(point(q.x,q.y+17*r),i.id,r,ink)+dot(q,r*3.5,'#ffab46');
    if(!exporting)s+=`<circle cx="${q.x}" cy="${q.y}" r="${11*r}" fill="transparent"/>`;
  }else if(i.type==='light'){
+   if(tool==='preview')r*=.72;
    s=`<g transform="translate(${i.x} ${i.y}) scale(${r})"><g transform="rotate(${i.aim})"><path d="M0 0V-24m-4 5 4-5 4 5" stroke="#895b00" stroke-width="2.5" fill="none"/></g><circle r="10" fill="#ffcf48" stroke="${chosen?'#cf4e12':'#413720'}" stroke-width="2"/><path d="M-5 0H5M0 -5V5" stroke="#413720" stroke-width="2"/></g>`;
-   s+=bubble(point(i.x,i.y+22*r),i.id,r,'#754a07')
+   if(tool!=='preview'&&(!i.owner||chosen||exporting))s+=bubble(point(i.x,i.y+22*r),i.id,r,'#754a07')
  }else if(i.type==='canopy'){
    color=chosen?'#9a3fad':'#6934a1';
    s=poly(i.points,color,2.8*r,'#9064cb',`fill-opacity=".17" stroke-dasharray="${8*r} ${3*r}"`);
@@ -682,7 +697,7 @@ svg.onpointerup=e=>{
 };
 window.addEventListener('resize',()=>{if(p)draw()});
 document.addEventListener('keydown',e=>{
- if(!p||$('dialog').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(!p||$('dialog').open||$('briefDialog').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key==='Escape'){if(move)svg.onpointercancel();draft=[];pan=false;switchTo(tool==='scale'?'scale':'select')}
  if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo()}
  if(e.key==='Enter'&&e.target===svg)finish()
@@ -737,6 +752,7 @@ async function restore(f){
  }catch{modal('Could not open project','<p>Choose the JSON file downloaded with Save project. To start from a drawing, choose a plan instead.</p>'+button('got','Close',true))}
 }
 function warning(){
+ if(p.concept&&p.scale)return 'Concept based on entered or suggested dimensions. Confirm all sizes and locations before quoting.';
  if(!p.scale)return 'Sketch only. Court sizes come from your entries. Measured lengths and areas are omitted.';
  if(p.checks.some(c=>c.error>1))return 'A check differs by more than 1%. Resolve the scale before using any measured quantities.';
  if(!['Horizontal','Vertical'].every(axis=>p.checks.some(c=>c.axis===axis&&c.error<=1)))return 'Scale is provisional. Verify a separate horizontal and vertical dimension with Measure before using quantities.';
