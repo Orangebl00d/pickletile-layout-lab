@@ -1,6 +1,9 @@
 GitHub https://github.com/Orangebl00d/pickletile-layout-lab
-Public GitHub Pages site https://orangebl00d.github.io/pickletile-layout-lab/ from the root of the gh-pages branch.
+GitHub Pages https://orangebl00d.github.io/pickletile-layout-lab/ serves the root of gh-pages.
 Supabase, Railway services and custom domains are unused.
 No runtime environment variables. Local test environment names are TEST_SHELL, NODE_PATH and TEST_URL.
-index.html contains the static nine-court prototype. No build or server API is required.
-Plans use browser object URLs. Export downloads a CSV of the current spans. No project storage.
+Static HTML, CSS and plain JavaScript. index.html opens the guided editor. nine-court.html is the original demo.
+app.js handles the plan editor, controls, local project format and PNG markup. geometry.js calculates court groups. scope.js handles lengths, areas and CSV.
+plan-loader.js reads PDF and image data in the browser. vendor contains PDF.js and its local decoders with license notices. practice.svg is a fictional plan.
+Project data is held in memory until exported as a JSON download. Never commit project files, plans or exports.
+build-offline.cjs can create an offline single-file HTML copy outside the repository.

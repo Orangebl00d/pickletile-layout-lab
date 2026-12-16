@@ -2,3 +2,14 @@
 .env*
 node_modules/
 *.csv
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.xlsx
+*.docx
+*.zip
+*-Layout.json
+*.local.html
+dist/
+test-results/

@@ -1,93 +1,77 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Layout Lab | PICKLETILE</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#123b35;font:15px/1.45 system-ui}header,nav,.row,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{padding:16px 4%;background:#0c332d;color:white}header strong{letter-spacing:-.6px;font-size:20px}header span{margin-left:14px;color:#bbd6cc}main{width:min(94%,1450px);margin:22px auto}h1{font:normal 36px Georgia;margin:0}p{margin:6px 0 16px;color:#52716a}button,input,select,.file{font:inherit;color:inherit;background:white;border:1px solid #ccd8d3;border-radius:7px;padding:9px 12px;max-width:100%}button,.file,select{cursor:pointer}button:hover,.file:hover{border-color:#218b77}button.on,.primary{background:#116455;color:white;border-color:#116455}header button{color:#143831}.layout{display:grid;grid-template-columns:1fr 336px;gap:16px}article,aside{background:white;border-radius:14px;border:1px solid #d4dfdb;overflow:hidden}aside{padding:20px}nav,.foot{padding:12px 16px}svg{display:block;width:100%;height:clamp(400px,59vh,780px);background:#eef2f3;touch-action:none;user-select:none}svg text{pointer-events:none}small,.foot{font-size:12px;color:#50706a}.tag{font:600 11px monospace;letter-spacing:1.2px;margin:0 0 10px;text-transform:uppercase;color:#59746c}.row>*{flex:1}hr{border:0;border-top:1px solid #dde6e3;margin:17px 0}label{font-size:13px;display:block}label input,label select{display:block;margin:4px 0 8px;width:100%;font-size:14px}#a{width:100%;accent-color:#197c68}#totals{margin-top:16px;display:flex;gap:16px;flex-wrap:wrap}#totals>div{background:white;border:1px solid #d4dfdb;padding:15px 20px;flex:1;min-width:174px;border-radius:12px}b{display:block;font-size:23px;font-weight:580}.hint{background:#f2f6f3;padding:10px;font-size:13px;margin-top:12px;border-radius:7px}.hit{cursor:pointer}.hit:hover{fill:#e4c348;fill-opacity:.45}.file{font-size:14px}#warn{color:#953e14}input[type=checkbox]{display:inline;width:auto}button:disabled{opacity:.45}#file{display:none}@media(max-width:850px){.layout{display:block}aside{margin-top:12px}header span{display:none}h1{font-size:27px}svg{height:380px}nav button{font-size:13px;padding:8px}}
-</style>
-<header><div><strong>PICKLETILE</strong><span>Layout Lab &nbsp; / &nbsp; Prototype</span></div><div><button id="undo">Undo</button> <button id="reset">Reset</button> <button id="save">Export runs ↓</button></div></header>
-<main><h1>Nine-court study</h1><p>Drag a court to move its bank. Click a fence to edit one span. The gold highlight shows what will change.</p>
-<div class="layout"><article><nav><div><button id="A">Bank A · 6</button> <button id="B">Bank B · 3</button></div><div><label class="file" for="file">Add plan image</label><input id="file" type="file" accept="image/png,image/jpeg"><button id="clear" hidden>Remove image</button></div></nav>
-<svg viewBox="0 0 300 245" id="plan"></svg>
-<div class="foot"><span>🟦 PickleGlass &nbsp; 🟩 Chain link &nbsp; ⬜ Door marker</span><span>Dashed lines indicate dividers</span></div></article>
-<aside><div class="tag" id="which"></div><div class="row"><label>Angle °<input id="deg" type="number" step=".1" min="-180" max="180"></label><label>Size %<input id="size" type="number" min="35" max="180" step="1" value="100"></label></div>
-<input id="a" aria-label="Angle" type="range" min="-180" max="180" step=".1">
-<small>Size adjusts the whole drawing against a reference image. Lengths stay fixed.</small><hr>
-<div class="tag">Select spans</div><div class="row"><button id="outer">Perimeter</button><button id="inner">Dividers</button></div>
-<p id="selected"></p>
-<div class="row"><label>Material<select id="mat"><option id="keep" value="" hidden>Keep mixed</option><option>PickleGlass</option><option>Chain link</option><option>Open</option></select></label><label>Height (ft)<input id="height" type="number" min="1" max="30" step=".5"></label></div>
-<div id="detail"><div class="row"><label>Start gap (ft)<input type="number" min="0" step=".1" id="start"></label><label>End gap (ft)<input type="number" min="0" step=".1" id="end"></label></div><label><input id="door" type="checkbox"> Mark one door at span center</label></div>
-<button id="apply" class="primary" style="width:100%">Apply changes</button><div id="warn" role="alert"></div>
-<div class="hint">Bulk edits keep existing gaps and door markers. Opening a full span clears its door. Check product availability separately.</div></aside></div>
-<div id="totals"></div>
-<p><small>Concept only. The example uses 9.10 × 18.41 m modules with full dividers. Angle and bank separation are illustrative. Door markers have no specified width and do not reduce footage. Banks are separate even when they overlap. Background images are uncalibrated. Plan images and changes stay in this tab. Export runs before closing or refreshing.</small></p></main>
-<script>
-const $=id=>document.getElementById(id),W=9.1/.3048,H=18.41/.3048;
-const banks={A:[3,2],B:[1,3]},edges=[];
-for(const [bank,[C,R]] of Object.entries(banks))for(const vertical of [false,true])for(let j=0;j<R+!vertical;j++)for(let i=0;i<C+vertical;i++){
- const outside=vertical?i===0||i===C:j===0||j===R;
- edges.push({bank,id:bank+(vertical?'V':'H')+i+'-'+j,i,j,vertical,outside,len:vertical?H:W,x:(i-C/2)*W,y:(j-R/2)*H,door:bank==='A'?!vertical&&outside:vertical&&i===0})
-}
-let state,bank='B',mode='outer',photo='',historyList=[],drag;
-function init(){state={A:{x:92,y:124,d:0},B:{x:211,y:121,d:-11},s:1,edits:{}};for(let e of edges)state.edits[e.id]={m:'PickleGlass',h:e.outside?8:4,g:0,t:0,door:e.door}}
-function remember(){historyList.push(JSON.stringify(state));if(historyList.length>80)historyList.shift()}
-const chosen=e=>bank===e.bank&&(mode===e.id||(mode==='outer'&&e.outside)||(mode==='inner'&&!e.outside));
-const lengthOf=e=>{let z=state.edits[e.id];return z.m==='Open'?0:e.len-z.g-z.t}
-function sync(){
- $('warn').textContent='';$('which').textContent='Bank '+bank+' · alignment';$('deg').value=$('a').value=state[bank].d;$('size').value=Math.round(state.s*100);
- for(let k of ['A','B','inner','outer'])$(k).classList.toggle('on',bank===k||mode===k);
- let es=edges.filter(chosen),e=es[0],z=state.edits[e.id],one=es.length===1;
- $('selected').textContent=one?e.id+' · '+e.len.toFixed(2)+' ft gross':es.length+' spans · '+es.reduce((s,x)=>s+lengthOf(x),0).toFixed(1)+' LF';
- const mixedMat=es.some(x=>state.edits[x.id].m!==z.m),mixedHeight=es.some(x=>state.edits[x.id].h!==z.h);
- $('keep').hidden=!mixedMat;$('mat').value=mixedMat?'':z.m;
- $('height').placeholder=mixedHeight?'Keep mixed':'';$('height').value=mixedHeight?'':z.h;
- $('detail').hidden=!one;$('start').value=z.g;$('end').value=z.t;$('door').checked=z.door;
- if(mixedMat||mixedHeight)$('selected').textContent+=' · mixed';
- draw()
-}
-function draw(){
- $('undo').disabled=!historyList.length;$('clear').hidden=!photo;
- let svg='<defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#bacdc9" stroke-width=".28"/></pattern></defs><rect width="300" height="245" fill="url(#grid)"/>';
- if(photo)svg+='<image href="'+photo+'" width="300" height="245" opacity=".65"/>';
- let totals={},doors=0;
- for(let [k,[C,R]] of Object.entries(banks)){
- const b=state[k];svg+='<g transform="translate('+b.x+' '+b.y+') rotate('+b.d+') scale('+state.s+')">';
- for(let j=0;j<R;j++)for(let i=0;i<C;i++){
- let x=(i-C/2+.5)*W,y=(j-R/2+.5)*H;
- svg+='<g data-bank="'+k+'" style="cursor:move" transform="translate('+x+' '+y+')"><rect x="'+(-W/2)+'" y="'+(-H/2)+'" width="'+W+'" height="'+H+'" fill="#c1dcd6" opacity="'+(photo?.35:.85)+'"/><rect x="-10" y="-22" width="20" height="44" fill="#417e98" opacity="'+(photo?.53:1)+'"/><path d="M-10 -22H10V22H-10Z M0 -22V-7M0 7V22M-10 -7H10V7H-10Z" fill="none" stroke="white" stroke-width=".48"/><path d="M-11 0H11" stroke="#193e47"/><text y="-10" x="5" fill="white" text-anchor="middle" font-size="4">'+(j*C+i+(k==='A'?1:7))+'</text></g>'
- }
- for(let e of edges.filter(e=>e.bank===k)){
- let z=state.edits[e.id],l=lengthOf(e),key=z.h+' ft '+z.m;
- if(l>0)totals[key]=(totals[key]||0)+l;
- svg+='<g transform="translate('+e.x+' '+e.y+') rotate('+(e.vertical?90:0)+')">';
- if(chosen(e))svg+='<path d="M0 0H'+e.len+'" stroke="#f2be42" stroke-width="4"/>';
- svg+='<path d="M0 0H'+e.len+'" stroke="#888" stroke-width=".6" stroke-dasharray="1 1"/>';
- if(l>0)svg+='<path d="M'+z.g+' 0H'+(e.len-z.t)+'" stroke="'+(z.m==='PickleGlass'?'#134abb':'#10754d')+'" stroke-width="'+(z.h>=8?1.65:1.15)+'" stroke-dasharray="'+(e.outside?'none':'3 1.5')+'"/>';
- if(z.door){doors++;svg+='<rect x="'+(e.len/2-2)+'" y="-1.3" width="4" height="2.6" fill="white" stroke="#153f34" stroke-width=".65"/>'}
- svg+='<rect class="hit" data-id="'+e.id+'" x="0" y="-2.5" width="'+e.len+'" height="5" fill="transparent"><title>'+e.id+' · '+key+' · '+l.toFixed(2)+' LF</title></rect></g>'
- }
- svg+='<text y="'+(-R*H/2-6)+'" text-anchor="middle" font-size="5" fill="#123b35" font-weight="600">BANK '+k+' · '+b.d+'°</text></g>'
- }
- $('plan').innerHTML=svg;$('totals').innerHTML=Object.entries(totals).map(([k,v])=>'<div>'+k+'<b>'+v.toFixed(1)+' LF</b></div>').join('')+'<div>Door markers<b>'+doors+'</b></div>'
-}
-const pos=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
-$('plan').onpointerdown=e=>{
- let id=e.target.dataset.id,k=e.target.closest('[data-bank]')?.dataset.bank;
- if(id){bank=id[0];mode=id;sync();return}if(!k)return;
- if(k!==bank){bank=k;mode='outer'}let b=state[k],p=pos(e);drag={x:p.x-b.x,y:p.y-b.y};$('plan').setPointerCapture(e.pointerId);sync()
-};
-$('plan').onpointermove=e=>{if(!drag)return;if(!drag.dirty){remember();drag.dirty=true}let p=pos(e);state[bank].x=Math.max(0,Math.min(300,p.x-drag.x));state[bank].y=Math.max(0,Math.min(245,p.y-drag.y));draw()};
-$('plan').onpointerup=$('plan').onpointercancel=()=>drag=null;
-for(let k of ['A','B','outer','inner'])$(k).onclick=()=>{if(k.length===1){bank=k;mode='outer'}else mode=k;sync()};
-$('a').oninput=()=>{if(!$('a').dataset.edit){remember();$('a').dataset.edit='1'}state[bank].d=+$('a').value;$('deg').value=state[bank].d;draw()};
-$('a').onchange=()=>delete $('a').dataset.edit;
-for(let k of ['deg','size'])$(k).onchange=()=>{if(!$(k).value||!$(k).checkValidity())return sync();remember();if(k==='deg')state[bank].d=+$(k).value;else state.s=+$(k).value/100;sync()};
-$('apply').onclick=()=>{
- let es=edges.filter(chosen),one=es.length===1,m=$('mat').value,h=+$('height').value,g=+$('start').value,t=+$('end').value;
- const keepHeight=$('height').value===''&&$('height').placeholder==='Keep mixed'&&!$('height').validity.badInput;
- if(m!=='Open'&&(!keepHeight&&(!(h>=1&&h<=30)||!$('height').checkValidity())||one&&(g<0||t<0||g+t>=es[0].len||$('door').checked&&Math.max(g,t)>=es[0].len/2))){$('warn').textContent='Check height, gaps and center door clearance.';return}
- remember();for(let e of es){let z=state.edits[e.id];if(m)z.m=m;if(z.m==='Open'){z.door=false;continue}if(!keepHeight)z.h=h;if(one)Object.assign(z,{g,t,door:$('door').checked})}sync()
-};
-$('reset').onclick=()=>{remember();init();sync()};$('undo').onclick=()=>{state=JSON.parse(historyList.pop());sync()};
-$('file').onchange=()=>{let f=$('file').files[0];if(f&&['image/png','image/jpeg'].includes(f.type)){if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(f);draw()}};
-$('clear').onclick=()=>{URL.revokeObjectURL(photo);photo='';$('file').value='';draw()};
-$('save').onclick=()=>{let rows=edges.map(e=>{let z=state.edits[e.id];return [e.id,e.bank,state[e.bank].d,e.outside?'Outer':'Shared',z.m,z.m==='Open'?'':z.h,e.len.toFixed(4),z.m==='Open'?0:z.g,z.m==='Open'?0:z.t,lengthOf(e).toFixed(4),Number(z.door)].join(',')});let a=document.createElement('a');a.download='Concept-spans.csv';a.href=URL.createObjectURL(new Blob([['Span,Bank,Angle,Type,Material,Height_ft,Gross_ft,Start_gap_ft,End_gap_ft,Scope_ft_before_doors,Door_marker',...rows].join('\n')]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
-init();sync()
-</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Layout Lab | PICKLETILE</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="geometry.js"></script>
+<script defer src="scope.js"></script>
+<script defer src="plan-loader.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 34 34" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="30" height="24" rx="2"/><path d="M12 5v24M22 5v24M2 17h10m10 0h10M17 1v32"/></svg>PICKLETILE <span>Layout Lab</span></div>
+  <div class="actions"><button id="help" class="ghost" data-icon="help">How to use</button><button id="open" class="ghost" data-icon="folder">Open project</button>
+  <button id="new" class="ghost" data-icon="plus" hidden>New plan</button><button id="save" data-icon="save" hidden>Save project</button></div>
+</header>
+<input id="planFile" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" hidden>
+<input id="savedFile" type="file" accept=".json" hidden>
+<main id="home">
+  <div class="eyebrow">Sales workspace</div>
+  <h1>Start with a site plan</h1>
+  <p class="lead">Mark up courts, fences, doors, lights and canopies. Start on a clean copy of your drawing.</p>
+  <div class="choices">
+    <section class="upload">
+      <button id="pick">
+        <span class="disc" id="uploadIcon"></span>
+        <strong>Drop your plan here</strong>
+        <span>PDF, PNG or JPG</span>
+        <span class="primary" data-icon="folder">Choose a plan</span>
+      </button>
+      <small data-icon="lock">Your plan stays in this browser.</small>
+    </section>
+    <section class="sample">
+      <div class="sampletitle"><span class="eyebrow">Guided practice</span><span>4 courts</span></div>
+      <button id="sample" aria-label="Try the practice plan"><img src="practice.svg" alt="Sample plan with four courts and a 120 ft dimension"><span>Try the practice plan <i data-icon="arrow"></i></span></button>
+    </section>
+  </div>
+  <section class="how">
+    <h2>From drawing to scope</h2>
+    <ol>
+      <li><b>Pick a sheet</b>Open the page that shows the courts and a printed dimension.</li>
+      <li><b>Set the scale</b>Click both ends of that dimension and enter the distance.</li>
+      <li><b>Mark the design</b>Trace custom runs, add doors where they go and place equipment.</li>
+      <li><b>Review and save</b>Download a marked plan, a quantity list and an editable project.</li>
+    </ol>
+  </section>
+  <div class="tail"><span>Concept layouts for sales review</span><a href="nine-court.html" id="classic">Open the original nine-court demo ↗</a></div>
+</main>
+<main id="desk" hidden>
+  <div class="status">
+    <div id="sheetName"></div>
+    <div id="steps"></div>
+    <button id="review" class="primary" data-icon="arrow">Review &amp; export</button>
+  </div>
+  <div class="tools" id="tools"></div>
+  <div class="work">
+    <section class="drawing">
+      <div class="strip"><span id="tip" aria-live="polite"></span><button id="finish" hidden>Finish</button></div>
+      <div id="paper">
+        <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-label="Plan drawing area" tabindex="0">
+          <image id="underlay" x="0" y="0" preserveAspectRatio="none"/>
+          <g id="marks"></g><g id="guides"></g>
+        </svg>
+        <div class="view"><button id="pan" data-icon="pan" title="Pan the drawing" aria-label="Pan the drawing"></button><button id="out" aria-label="Zoom out">−</button><button id="fit" title="Fit entire drawing">Fit</button><button id="in" aria-label="Zoom in">+</button></div>
+      </div>
+      <div class="foot"><span id="info"></span><span id="summary"></span></div>
+    </section>
+    <aside id="panel"></aside>
+  </div>
+</main>
+<div role="status" id="toast" hidden></div>
+<dialog id="dialog"><div class="dialog-top"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div><div id="body"></div></dialog>
+<noscript>Enable JavaScript to use Layout Lab.</noscript>
+</body></html>
